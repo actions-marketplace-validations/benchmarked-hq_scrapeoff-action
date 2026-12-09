@@ -1,0 +1,125 @@
+name: scrapeoff scraper benchmark
+description: Run your scrapers on the same inputs on a schedule, grade them A-F, fail CI when one gets worse, keep the README badge fresh.
+author: Benchmarked
+branding:
+  icon: bar-chart-2
+  color: orange
+
+inputs:
+  config:
+    description: The scrapeoff.toml to run (scraper commands run in its folder).
+    required: false
+    default: scrapeoff.toml
+  scrapeoff-version:
+    description: The scrapeoff version to install from PyPI.
+    required: false
+    default: "0.1.0"
+  python-version:
+    description: The Python version to set up (3.11 or newer).
+    required: false
+    default: "3.12"
+  max-cost:
+    description: Money cap for the whole test in USD, enforced by Apify on Apify actors (scrapeoff's default is 5).
+    required: false
+    default: ""
+  apify-token:
+    description: "Only when the config has Apify actors: pass a secret (secrets.APIFY_TOKEN). Never write a token here."
+    required: false
+    default: ""
+  baseline:
+    description: An earlier report.json in the repository; the check fails when a grade, score or coverage fell since. A missing file passes (first run).
+    required: false
+    default: ""
+  min-grade:
+    description: Fail when a scraper's grade is below this letter (A, B, C, D or F). Ungraded scrapers fail too.
+    required: false
+    default: ""
+  max-drop:
+    description: Score or coverage points a scraper may lose against the baseline (scrapeoff's default is 5).
+    required: false
+    default: ""
+  update-baseline:
+    description: "true: when the check passes, copy the new report.json over the baseline and commit it (needs contents: write)."
+    required: false
+    default: "false"
+  badge-dir:
+    description: "A folder to commit the shields.io endpoint badges to (badge-<scraper>.json) after every clean run (needs contents: write). Empty = no commit."
+    required: false
+    default: ""
+  out:
+    description: The folder scrapeoff writes the report to.
+    required: false
+    default: scrapeoff-report
+  artifact-name:
+    description: Name of the uploaded report artifact. Empty = no upload.
+    required: false
+    default: scrapeoff-report
+
+outputs:
+  report:
+    description: Path to report.json.
+    value: ${{ steps.run.outputs.report }}
+  grades:
+    description: 'Grade per scraper as JSON, e.g. {"api": "A", "page": "B"} (null = ungraded).'
+    value: ${{ steps.run.outputs.grades }}
+  passed:
+    description: true when scrapeoff check passed.
+    value: ${{ steps.check.outputs.passed }}
+  run-exit-code:
+    description: Exit code of scrapeoff run (0 ok, 2 config error, 3 refused to write a secret, 4 report failed, 130 interrupted).
+    value: ${{ steps.run.outputs.run-exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install scrapeoff
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.scrapeoff-version }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh" install
+    - name: Run the scrapers
+      id: run
+      shell: bash
+      env:
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_MAX_COST: ${{ inputs.max-cost }}
+        INPUT_OUT: ${{ inputs.out }}
+        APIFY_TOKEN: ${{ inputs.apify-token }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh" run
+    - name: Job summary
+      shell: bash
+      env:
+        INPUT_OUT: ${{ inputs.out }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh" summary
+    - name: Check
+      id: check
+      shell: bash
+      env:
+        INPUT_OUT: ${{ inputs.out }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_MIN_GRADE: ${{ inputs.min-grade }}
+        INPUT_MAX_DROP: ${{ inputs.max-drop }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh" check
+    - name: Upload the report
+      if: inputs.artifact-name != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ inputs.out }}
+        if-no-files-found: ignore
+    - name: Commit badges and baseline
+      if: inputs.badge-dir != '' || inputs.update-baseline == 'true'
+      shell: bash
+      env:
+        INPUT_OUT: ${{ inputs.out }}
+        INPUT_BADGE_DIR: ${{ inputs.badge-dir }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_UPDATE_BASELINE: ${{ inputs.update-baseline }}
+      run: bash "$GITHUB_ACTION_PATH/run.sh" commit
+    - name: Result
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/run.sh" result

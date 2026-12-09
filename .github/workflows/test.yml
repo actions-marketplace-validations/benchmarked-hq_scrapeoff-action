@@ -1,0 +1,28 @@
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  example:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the example from the scrapeoff repository
+        run: git clone --depth 1 https://github.com/benchmarked-hq/scrapeoff /tmp/scrapeoff && cp -r /tmp/scrapeoff/examples/app-store ./example
+      - uses: ./
+        id: so
+        with:
+          config: example/scrapeoff.toml
+          min-grade: C
+          artifact-name: report-${{ matrix.os }}
+      - run: echo 'grades ${{ steps.so.outputs.grades }} passed ${{ steps.so.outputs.passed }}'
