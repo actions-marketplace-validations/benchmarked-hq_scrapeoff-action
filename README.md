@@ -101,6 +101,12 @@ jobs:
 - Runner addresses belong to a data centre: some sites block them where they would not block you. That is a real
   result for a scraper that runs in the cloud, and worth knowing for one that does not.
 
+## Moving from @v1 to @v2
+
+`@v2` installs scrapeoff 3.1 (harsher grades, sub-grades, fit grades); `@v1` stays on scrapeoff 2.0.0. `check` will
+not compare a 2.x baseline with a 3.x report, so delete your old baseline file once when you switch: the first `@v2`
+run writes a new one.
+
 ## Also
 
 - The command line and the measures: [scrapeoff](https://github.com/benchmarked-hq/scrapeoff)
