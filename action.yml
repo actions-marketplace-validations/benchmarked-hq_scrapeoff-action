@@ -13,7 +13,7 @@ inputs:
   scrapeoff-version:
     description: The scrapeoff version to install from PyPI.
     required: false
-    default: "2.0.0"
+    default: "3.1.0"
   python-version:
     description: The Python version to set up (3.11 or newer).
     required: false

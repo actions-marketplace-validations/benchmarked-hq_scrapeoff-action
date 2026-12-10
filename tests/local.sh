@@ -46,7 +46,7 @@ expect "summary has the report table" "grep -q '^| lookup-api | A' '$GITHUB_STEP
 expect "check passed" "grep -qx 'passed=true' '$GITHUB_OUTPUT'"
 expect "first run notes the missing baseline" "grep -q 'not found: first run' '$GITHUB_STEP_SUMMARY'"
 expect "badges and baseline pushed" "git --git-dir='$T/remote.git' show --stat HEAD | grep -q 'bench/badges/badge-app-page.json' && git --git-dir='$T/remote.git' show --stat HEAD | grep -q 'bench/baseline.json'"
-expect "badge is shields.io endpoint JSON" "python -c 'import json; d=json.load(open(\"bench/badges/badge-lookup-api.json\")); assert d[\"schemaVersion\"] == 1 and d[\"message\"].startswith(\"A \")'"
+expect "badge is shields.io endpoint JSON" "python -c 'import json; d=json.load(open(\"bench/badges/badge-lookup-api.json\")); assert d[\"schemaVersion\"] == 1 and __import__(\"re\").match(r\"A\\??\\s\", d[\"message\"])'"
 
 # 2. a worse report against that baseline: the check fails, the job fails, the baseline is not replaced
 python - <<'EOF'
