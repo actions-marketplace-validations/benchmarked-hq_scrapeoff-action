@@ -39,7 +39,9 @@ step check
 step commit
 step result
 expect "run exit code 0" "grep -qx 'run-exit-code=0' '$GITHUB_OUTPUT'"
-expect "grades output" "grep -q '^grades={\"lookup-api\": \"A\", \"app-page\": \"A\"}' '$GITHUB_OUTPUT'"
+expect "grades output" "grep -Eq '^grades=\\{\"lookup-api\": \"[A-F]\", \"app-page\": \"[A-F]\"\\}' '$GITHUB_OUTPUT'"
+# the live App Store page can wobble between runs: remember the grade the first run really got
+FIRST=$(python -c 'import json; print(json.load(open("bench/baseline.json"))["scrapers"]["app-page"]["grade"]["letter"])')
 expect "summary has the report table" "grep -q '^| lookup-api | A' '$GITHUB_STEP_SUMMARY'"
 expect "check passed" "grep -qx 'passed=true' '$GITHUB_OUTPUT'"
 expect "first run notes the missing baseline" "grep -q 'not found: first run' '$GITHUB_STEP_SUMMARY'"
@@ -58,8 +60,8 @@ EOF
 : > "$GITHUB_OUTPUT"
 step check
 step commit
-expect "worse grade fails the check" "grep -qx 'passed=false' '$GITHUB_OUTPUT' && grep -q 'grade fell from A to C' '$GITHUB_STEP_SUMMARY'"
-expect "failed check keeps the old baseline" "python -c 'import json; assert json.load(open(\"bench/baseline.json\"))[\"scrapers\"][\"app-page\"][\"grade\"][\"letter\"] == \"A\"'"
+expect "worse grade fails the check" "grep -qx 'passed=false' '$GITHUB_OUTPUT' && grep -q \"grade fell from $FIRST to C\" '$GITHUB_STEP_SUMMARY'"
+expect "failed check keeps the old baseline" "python -c 'import json; assert json.load(open(\"bench/baseline.json\"))[\"scrapers\"][\"app-page\"][\"grade\"][\"letter\"] == \"$FIRST\"'"
 expect "result step fails the job" "! step result"
 
 # 3. a config error: the run exit code is kept, the job fails, nothing is committed

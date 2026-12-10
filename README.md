@@ -66,7 +66,7 @@ jobs:
 | input | default | what |
 |---|---|---|
 | `config` | `scrapeoff.toml` | the config to run; scraper commands run in its folder |
-| `scrapeoff-version` | `0.1.0` | the scrapeoff version installed from PyPI |
+| `scrapeoff-version` | `2.0.0` | the scrapeoff version installed from PyPI |
 | `python-version` | `3.12` | set up with `actions/setup-python` (3.11 or newer) |
 | `max-cost` | scrapeoff's 5 | money cap for the whole test, USD |
 | `apify-token` | | `${{ secrets.APIFY_TOKEN }}`, only when the config has Apify actors. Never write a token here |
